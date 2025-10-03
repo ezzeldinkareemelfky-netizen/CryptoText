@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoText - Secure Text Encryption</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @keyframes matrix {
+            0% { transform: translateX(0) translateY(0); }
+            100% { transform: translateX(20px) translateY(20px); }
+        }
+        
+        @keyframes title-glow {
+            0%, 100% { text-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+            50% { text-shadow: 0 0 30px rgba(59, 130, 246, 0.8); }
+        }
+        
+        .matrix-bg {
+            background-image: 
+                linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            animation: matrix 3s linear infinite;
+        }
+        
+        .title-glow {
+            animation: title-glow 3s ease-in-out infinite;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-black via-gray-800 to-black text-gray-200">
+    <!-- Background Pattern -->
+    <div class="fixed inset-0 matrix-bg opacity-20"></div>
+
+    <main class="relative flex min-h-screen flex-col items-center justify-center p-4 sm:p-6 md:p-8">
+        <div class="w-full max-w-2xl z-10">
+            <!-- Header -->
+            <header class="text-center mb-8">
+                <h1 class="text-4xl sm:text-5xl font-bold text-blue-400 title-glow mb-2">
+                    CryptoText
+                </h1>
+                <p class="text-gray-300 text-base sm:text-lg">
+                    Securely encrypt and decrypt your text messages.
+                </p>
+            </header>
+
+            <!-- Main Card -->
+            <div class="glass-effect rounded-xl shadow-2xl shadow-blue-500/10 p-4 sm:p-6">
+                <!-- Tabs -->
+                <div class="w-full">
+                    <div class="flex bg-gray-800/50 rounded-lg p-1 mb-6">
+                        <button id="encrypt-tab" class="flex-1 flex items-center justify-center py-2 px-4 rounded-md transition-all duration-200 bg-blue-600 text-white">
+                            <i class="fas fa-lock mr-2"></i>
+                            Encrypt
+                        </button>
+                        <button id="decrypt-tab" class="flex-1 flex items-center justify-center py-2 px-4 rounded-md transition-all duration-200 text-gray-300 hover:text-white">
+                            <i class="fas fa-unlock mr-2"></i>
+                            Decrypt
+                        </button>
+                    </div>
+
+                    <!-- Encrypt Form -->
+                    <div id="encrypt-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label for="encrypt-algorithm" class="block text-sm font-medium text-gray-300">Algorithm</label>
+                                <select id="encrypt-algorithm" class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="base64">Base64</option>
+                                    <option value="rot13">ROT13</option>
+                                    <option value="caesar">Caesar Cipher</option>
+                                </select>
+                            </div>
+                            <div id="encrypt-shift-container" class="space-y-2 hidden">
+                                <label for="encrypt-shift" class="block text-sm font-medium text-gray-300">Shift</label>
+                                <input type="number" id="encrypt-shift" value="3" min="1" max="25" class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label for="encrypt-text" class="block text-sm font-medium text-gray-300">Text to Encrypt</label>
+                            <textarea id="encrypt-text" rows="5" placeholder="Enter your secret message here..." class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button id="encrypt-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-lock mr-2"></i>
+                                Encrypt Text
+                            </button>
+                            <button id="encrypt-clear" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center">
+                                <i class="fas fa-trash mr-2"></i>
+                                Clear
+                            </button>
+                        </div>
+
+                        <div id="encrypt-result" class="hidden space-y-2 mt-6 fade-in">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-sm font-medium text-gray-300">Output</label>
+                                <button id="encrypt-clear-result" class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <textarea id="encrypt-output" rows="5" readonly class="w-full px-3 py-2 bg-gray-700/50 border border-gray-600 rounded-md text-white resize-none pr-12"></textarea>
+                                <button id="encrypt-copy" class="absolute top-2 right-2 text-gray-400 hover:text-white">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Decrypt Form -->
+                    <div id="decrypt-form" class="space-y-4 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label for="decrypt-algorithm" class="block text-sm font-medium text-gray-300">Algorithm</label>
+                                <select id="decrypt-algorithm" class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="base64">Base64</option>
+                                    <option value="rot13">ROT13</option>
+                                    <option value="caesar">Caesar Cipher</option>
+                                </select>
+                            </div>
+                            <div id="decrypt-shift-container" class="space-y-2 hidden">
+                                <label for="decrypt-shift" class="block text-sm font-medium text-gray-300">Shift</label>
+                                <input type="number" id="decrypt-shift" value="3" min="1" max="25" class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label for="decrypt-text" class="block text-sm font-medium text-gray-300">Text to Decrypt</label>
+                            <textarea id="decrypt-text" rows="5" placeholder="Enter the encrypted message here..." class="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button id="decrypt-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center justify-center">
+                                <i class="fas fa-unlock mr-2"></i>
+                                Decrypt Text
+                            </button>
+                            <button id="decrypt-clear" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 flex items-center">
+                                <i class="fas fa-trash mr-2"></i>
+                                Clear
+                            </button>
+                        </div>
+                        
+                        <div id="decrypt-result" class="hidden space-y-2 mt-6 fade-in">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-sm font-medium text-gray-300">Output</label>
+                                <button id="decrypt-clear-result" class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <textarea id="decrypt-output" rows="5" readonly class="w-full px-3 py-2 bg-gray-700/50 border border-gray-600 rounded-md text-white resize-none pr-12"></textarea>
+                                <button id="decrypt-copy" class="absolute top-2 right-2 text-gray-400 hover:text-white">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span id="toast-message">Copied to clipboard!</span>
+        </div>
+    </div>
+    
+    <!-- Error Toast -->
+    <div id="error-toast" class="fixed top-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <div class="flex items-center">
+            <i class="fas fa-exclamation-circle mr-2"></i>
+            <span id="error-message">An error occurred</span>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        const encryptTab = document.getElementById('encrypt-tab');
+        const decryptTab = document.getElementById('decrypt-tab');
+        const encryptForm = document.getElementById('encrypt-form');
+        const decryptForm = document.getElementById('decrypt-form');
+
+        encryptTab.addEventListener('click', () => {
+            encryptTab.classList.add('bg-blue-600', 'text-white');
+            encryptTab.classList.remove('text-gray-300');
+            decryptTab.classList.remove('bg-green-600', 'text-white');
+            decryptTab.classList.add('text-gray-300');
+            encryptForm.classList.remove('hidden');
+            decryptForm.classList.add('hidden');
+        });
+
+        decryptTab.addEventListener('click', () => {
+            decryptTab.classList.add('bg-green-600', 'text-white');
+            decryptTab.classList.remove('text-gray-300');
+            encryptTab.classList.remove('bg-blue-600', 'text-white');
+            encryptTab.classList.add('text-gray-300');
+            decryptForm.classList.remove('hidden');
+            encryptForm.classList.add('hidden');
+        });
+
+        // Algorithm change handlers
+        function toggleShiftInput(algorithm, containerId) {
+            const container = document.getElementById(containerId);
+            if (algorithm === 'caesar') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('encrypt-algorithm').addEventListener('change', (e) => {
+            toggleShiftInput(e.target.value, 'encrypt-shift-container');
+        });
+
+        document.getElementById('decrypt-algorithm').addEventListener('change', (e) => {
+            toggleShiftInput(e.target.value, 'decrypt-shift-container');
+        });
+
+        // Toast functions
+        function showToast(message, isError = false) {
+            const toast = isError ? document.getElementById('error-toast') : document.getElementById('toast');
+            const messageEl = isError ? document.getElementById('error-message') : document.getElementById('toast-message');
+            
+            messageEl.textContent = message;
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // API functions
+        async function encryptText() {
+            const text = document.getElementById('encrypt-text').value.trim();
+            const algorithm = document.getElementById('encrypt-algorithm').value;
+            const shiftValue = document.getElementById('encrypt-shift').value;
+            const shift = parseInt(shiftValue) || 3;
+
+            if (!text) {
+                showToast('Please provide text to encrypt', true);
+                return;
+            }
+
+            const btn = document.getElementById('encrypt-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/encrypt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text, algorithm, shift })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.error) {
+                    showToast(result.error, true);
+                } else {
+                    document.getElementById('encrypt-output').value = result.result;
+                    document.getElementById('encrypt-result').classList.remove('hidden');
+                    showToast('Text encrypted successfully!');
+                }
+            } catch (error) {
+                console.error('Encryption error:', error);
+                showToast('An error occurred while encrypting', true);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function decryptText() {
+            const text = document.getElementById('decrypt-text').value.trim();
+            const algorithm = document.getElementById('decrypt-algorithm').value;
+            const shiftValue = document.getElementById('decrypt-shift').value;
+            const shift = parseInt(shiftValue) || 3;
+
+            if (!text) {
+                showToast('Please provide text to decrypt', true);
+                return;
+            }
+
+            const btn = document.getElementById('decrypt-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/decrypt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text, algorithm, shift })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.error) {
+                    showToast(result.error, true);
+                } else {
+                    document.getElementById('decrypt-output').value = result.result;
+                    document.getElementById('decrypt-result').classList.remove('hidden');
+                    showToast('Text decrypted successfully!');
+                }
+            } catch (error) {
+                console.error('Decryption error:', error);
+                showToast('An error occurred while decrypting', true);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // Copy to clipboard
+        function copyToClipboard(text) {
+            if (!text) {
+                showToast('No text to copy', true);
+                return;
+            }
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('Copied to clipboard!');
+                }).catch((err) => {
+                    console.error('Clipboard error:', err);
+                    fallbackCopyTextToClipboard(text);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text);
+            }
+        }
+
+        // Fallback copy method for older browsers
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            textArea.style.top = "-999999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('Copied to clipboard!');
+                } else {
+                    showToast('Failed to copy to clipboard', true);
+                }
+            } catch (err) {
+                console.error('Fallback copy error:', err);
+                showToast('Failed to copy to clipboard', true);
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // Event listeners
+        document.getElementById('encrypt-btn').addEventListener('click', encryptText);
+        document.getElementById('decrypt-btn').addEventListener('click', decryptText);
+
+        document.getElementById('encrypt-clear').addEventListener('click', () => {
+            document.getElementById('encrypt-text').value = '';
+            document.getElementById('encrypt-result').classList.add('hidden');
+        });
+
+        document.getElementById('decrypt-clear').addEventListener('click', () => {
+            document.getElementById('decrypt-text').value = '';
+            document.getElementById('decrypt-result').classList.add('hidden');
+        });
+
+        document.getElementById('encrypt-clear-result').addEventListener('click', () => {
+            document.getElementById('encrypt-result').classList.add('hidden');
+        });
+
+        document.getElementById('decrypt-clear-result').addEventListener('click', () => {
+            document.getElementById('decrypt-result').classList.add('hidden');
+        });
+
+        document.getElementById('encrypt-copy').addEventListener('click', () => {
+            const text = document.getElementById('encrypt-output').value;
+            copyToClipboard(text);
+        });
+
+        document.getElementById('decrypt-copy').addEventListener('click', () => {
+            const text = document.getElementById('decrypt-output').value;
+            copyToClipboard(text);
+        });
+    </script>
+</body>
+</html>
